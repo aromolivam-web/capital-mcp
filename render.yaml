@@ -7,7 +7,7 @@ services:
     startCommand: npm start
     envVars:
       - key: CAPITAL_ENV
-        value: demo
+        value: live
       - key: MCP_SECRET
         generateValue: true
       - key: CAPITAL_API_KEY
