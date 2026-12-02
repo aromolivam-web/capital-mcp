@@ -279,13 +279,22 @@ app.get("/", (_req, res) => res.send("Conector Capital.com (solo lectura) funcio
 // La contraseña va en la URL: /mcp/<MCP_SECRET>. Se compara de forma segura
 // (sirve aunque tenga símbolos como + / =).
 function validSecret(req) {
-  const given = Buffer.from(decodeURIComponent(req.params.secret || ""));
+  // El secreto puede contener "/" (Render lo genera en base64), así que se toma
+  // todo lo que va después de /mcp/
+  const raw = Array.isArray(req.params.secret) ? req.params.secret.join("/") : req.params.secret || "";
+  let decoded;
+  try { decoded = decodeURIComponent(raw); } catch { decoded = raw; }
+  const given = Buffer.from(decoded);
   const expected = Buffer.from(SECRET);
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-app.post("/mcp/:secret", async (req, res) => {
-  if (!validSecret(req)) return res.status(404).send("No encontrado");
+app.post("/mcp/*secret", async (req, res) => {
+  if (!validSecret(req)) {
+    console.warn(`Petición rechazada: secreto incorrecto (${new Date().toISOString()})`);
+    return res.status(404).send("No encontrado");
+  }
+  console.log(`Petición MCP: ${req.body?.method || "?"} ${req.body?.params?.name || ""}`);
   try {
     const server = buildServer();
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
@@ -303,8 +312,8 @@ app.post("/mcp/:secret", async (req, res) => {
   }
 });
 
-app.get("/mcp/:secret", (_req, res) => res.status(405).set("Allow", "POST").send("Método no permitido"));
-app.delete("/mcp/:secret", (_req, res) => res.status(405).set("Allow", "POST").send("Método no permitido"));
+app.get("/mcp/*secret", (_req, res) => res.status(405).set("Allow", "POST").send("Método no permitido"));
+app.delete("/mcp/*secret", (_req, res) => res.status(405).set("Allow", "POST").send("Método no permitido"));
 
 app.listen(PORT, () => {
   console.log(`Conector escuchando en el puerto ${PORT} (entorno Capital.com: ${process.env.CAPITAL_ENV || "demo"})`);
