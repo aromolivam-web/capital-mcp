@@ -2,6 +2,7 @@
 // No incluye ninguna herramienta para abrir, modificar o cerrar operaciones.
 
 import express from "express";
+import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -275,9 +276,16 @@ app.use(express.json({ limit: "1mb" }));
 
 app.get("/", (_req, res) => res.send("Conector Capital.com (solo lectura) funcionando."));
 
-const path = `/mcp/${SECRET}`;
+// La contraseña va en la URL: /mcp/<MCP_SECRET>. Se compara de forma segura
+// (sirve aunque tenga símbolos como + / =).
+function validSecret(req) {
+  const given = Buffer.from(decodeURIComponent(req.params.secret || ""));
+  const expected = Buffer.from(SECRET);
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
 
-app.post(path, async (req, res) => {
+app.post("/mcp/:secret", async (req, res) => {
+  if (!validSecret(req)) return res.status(404).send("No encontrado");
   try {
     const server = buildServer();
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
@@ -295,8 +303,8 @@ app.post(path, async (req, res) => {
   }
 });
 
-app.get(path, (_req, res) => res.status(405).set("Allow", "POST").send("Método no permitido"));
-app.delete(path, (_req, res) => res.status(405).set("Allow", "POST").send("Método no permitido"));
+app.get("/mcp/:secret", (_req, res) => res.status(405).set("Allow", "POST").send("Método no permitido"));
+app.delete("/mcp/:secret", (_req, res) => res.status(405).set("Allow", "POST").send("Método no permitido"));
 
 app.listen(PORT, () => {
   console.log(`Conector escuchando en el puerto ${PORT} (entorno Capital.com: ${process.env.CAPITAL_ENV || "demo"})`);
