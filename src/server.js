@@ -152,11 +152,11 @@ function buildServer() {
     {
       title: "Backtesting de un setup",
       description:
-        "Prueba un setup sobre datos históricos reales y devuelve % de ganadoras, R medio (ventaja), peor racha, caída máxima y resultados por hora de Panamá. Estrategias: 'rechazo_ema' (rebote a la EMA 9 rechazado, a favor de la tendencia EMA 9/50), 'ruptura' (cierre fuera del rango de las últimas N velas a favor de la tendencia), 'envolvente' (vela envolvente a favor de la tendencia), 'pin_bar' (mecha larga de rechazo en la EMA 9 a favor de la tendencia). El stop va detrás de la vela de señal; el objetivo = riesgo × riesgo_beneficio.",
+        "Prueba un setup sobre datos históricos reales (hasta 1 año en 15 min/1 h; hasta 120 días en 5 min) y devuelve % de ganadoras, R medio (ventaja), peor racha, caída máxima y resultados por hora de Panamá. Estrategias: 'rechazo_ema' (rebote a la EMA 9 rechazado, a favor de la tendencia EMA 9/50), 'ruptura' (cierre fuera del rango de las últimas N velas a favor de la tendencia), 'envolvente' (vela envolvente a favor de la tendencia), 'pin_bar' (mecha larga de rechazo en la EMA 9 a favor de la tendencia). El stop va detrás de la vela de señal; el objetivo = riesgo × riesgo_beneficio.",
       inputSchema: {
         epic: z.string().default("GOLD"),
         resolucion: z.enum(["MINUTE_5", "MINUTE_15", "MINUTE_30", "HOUR"]).default("MINUTE_15"),
-        dias: z.number().int().min(1).max(90).default(30),
+        dias: z.number().int().min(1).max(365).default(30).describe("Días de historia. Máximo 120 en MINUTE_5 y 365 en el resto"),
         estrategia: z.enum(["rechazo_ema", "ruptura", "envolvente", "pin_bar"]).default("rechazo_ema"),
         riesgo_beneficio: z.number().min(0.5).max(5).default(1.2),
         max_velas: z.number().int().min(2).max(100).default(12).describe("Velas máximas que dura la operación antes de cerrarla"),
@@ -166,6 +166,10 @@ function buildServer() {
     async ({ epic, resolucion, dias, estrategia, riesgo_beneficio, max_velas, velas_rango }) => {
       try {
         const api = capital();
+        const maxDias = resolucion === "MINUTE_5" ? 120 : 365;
+        if (dias > maxDias) {
+          return json({ error: `Con ${resolucion} el máximo es ${maxDias} días (para que la consulta no tarde demasiado). Usa MINUTE_15 o HOUR para 1 año.` });
+        }
         const snap = snapshotInfo(await api.market(epic));
         const candles = toCandles(await api.pricesHistory(epic, resolucion, dias));
         if (candles.length < 100) return json({ error: "Muy pocas velas para un backtest fiable", velas: candles.length });

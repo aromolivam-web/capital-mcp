@@ -115,7 +115,7 @@ export class CapitalClient {
         if (!/404|error\.prices\.not-found/i.test(e.message)) throw e;
       }
       from = to;
-      await new Promise((ok) => setTimeout(ok, 120)); // respetar límite de peticiones
+      await new Promise((ok) => setTimeout(ok, 110)); // respetar límite de peticiones (máx. 10/s)
     }
     const seen = new Set();
     return {
