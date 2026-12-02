@@ -115,7 +115,7 @@ function buildServer() {
     {
       title: "Análisis técnico multitemporal",
       description:
-        "Análisis completo de un instrumento en 1 h, 15 min y 5 min: tendencia, EMA 9/50, MACD 12-26-9, RSI 3 y 14, ADX 5 y 14, estocástico 14-1-3, ATR, máximos y mínimos de swing, patrones de velas, Fibonacci, soportes y resistencias cercanas, precio y spread actuales. Úsalo antes de dar cualquier lectura de trading.",
+        "Análisis completo de un instrumento en 1 h, 15 min y 5 min: tendencia, EMA 9/50, MACD 12-26-9, RSI 14, ADX 14, estocástico 14-3-3, ATR 14 (misma configuración que el gráfico de Ariel), máximos y mínimos de swing, patrones de velas, Fibonacci, soportes y resistencias cercanas, precio y spread actuales. Úsalo antes de dar cualquier lectura de trading.",
       inputSchema: { epic: z.string().default("GOLD").describe("Epic del instrumento, ej. GOLD") },
     },
     async ({ epic }) => {

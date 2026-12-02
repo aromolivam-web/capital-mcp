@@ -29,7 +29,7 @@ export function analyzeTimeframe(candles) {
   const m = macd(closes);
   const histNow = last(m.hist);
   const histPrev = m.hist.filter((v) => v != null).slice(-2)[0];
-  const st = stochastic(candles, 14, 1, 3);
+  const st = stochastic(candles, 14, 3, 3); // igual que el gráfico de Ariel
   const closed = candles.slice(0, -1); // la última vela puede estar en curso
   const sw = swings(closed, 3);
   const cur = candles[candles.length - 1];
@@ -50,9 +50,7 @@ export function analyzeTimeframe(candles) {
           ? "aumentando"
           : "disminuyendo",
     },
-    rsi3: round(last(rsi(closes, 3))),
     rsi14: round(last(rsi(closes, 14))),
-    adx5: round(last(adx(candles, 5))),
     adx14: round(last(adx(candles, 14))),
     estocastico: { k: round(last(st.k)), d: round(last(st.d)) },
     atr14: round(atr(candles, 14)),
@@ -94,7 +92,8 @@ export function summarize(h1, m15, m5) {
   else notas.push("Las temporalidades no están alineadas: más cautela.");
   if (h1.estocastico.k != null && h1.estocastico.k < 20) notas.push("1 h en sobreventa: vender en soporte es entrar tarde; esperar rebote.");
   if (h1.estocastico.k != null && h1.estocastico.k > 80) notas.push("1 h en sobrecompra: comprar en resistencia es entrar tarde; esperar retroceso.");
-  if (m5.adx5 != null && m5.adx5 < 22) notas.push("ADX de 5 min bajo: mercado lateral a corto plazo.");
+  if (m5.adx14 != null && m5.adx14 < 20) notas.push("ADX 14 de 5 min por debajo de 20: mercado lateral a corto plazo.");
+  if (m15.adx14 != null && m15.adx14 > 25) notas.push("ADX 14 de 15 min por encima de 25: hay tendencia definida.");
   return {
     sesgo: score <= -2 ? "bajista" : score >= 2 ? "alcista" : "mixto / lateral",
     puntuacion: score,
