@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: capital-mcp-ariel
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: CAPITAL_ENV
+        value: demo
+      - key: MCP_SECRET
+        generateValue: true
+      - key: CAPITAL_API_KEY
+        sync: false
+      - key: CAPITAL_IDENTIFIER
+        sync: false
+      - key: CAPITAL_PASSWORD
+        sync: false
